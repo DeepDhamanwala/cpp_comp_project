@@ -1,20 +1,18 @@
 #include "gemm.hpp"
-
 #include <immintrin.h>
-
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
 
 namespace {
 
-// Micro-kernel tile dimensions for AVX2/FMA (256-bit YMM = 8 floats).
-// 6 x 16 = 6 * 2 = 12 YMM accumulator registers.
-// + 2 YMM registers for B + 1 YMM register for broadcast A = 15 / 16 YMM regs.
+// micro kernel tile dimensions for AVX2/FMA (256-bit YMM = 8 floats)
+// 6 x 16 = 6 * 2 = 12 YMM accumulator registers
+// + 2 YMM registers for B + 1 YMM register for broadcast A = 15 / 16 YMM regs
 constexpr int MR = 6;
 constexpr int NR = 16;
 
-// Cache blocking dimensions for Ryzen AI 9 HX 370
+// cache blocking dimensions for my processor( Ryzen AI 9 HX 370) pls change vals acc to processors
 // (L1d = 48 KiB/core, L2 = 1 MiB/core, L3 = 16 MiB shared):
 //   B micro-panel (KC x NR): 256 x 16 x 4B =  16 KiB  (fits in L1d)
 //   A macro-panel (MC x KC):  96 x 256 x 4B =  96 KiB  (fits in L2)
@@ -37,8 +35,8 @@ struct AlignedBuffer {
     AlignedBuffer& operator=(const AlignedBuffer&) = delete;
 };
 
-// Packs mc x kc submatrix of A into contiguous (mc/MR) micro-panels of shape (kc x MR).
-// Zero-pads the last panel if mc is not a multiple of MR.
+// packing mc x kc submatrix of A into contiguous (mc/MR) micro-panels of shape (kc x MR)
+// zero pads the last panel if mc is not a multiple of MR
 void pack_A(int mc, int kc, const float* A, int lda, float* Apack) {
     for (int i = 0; i < mc; i += MR) {
         const int mr = std::min(MR, mc - i);
@@ -54,8 +52,8 @@ void pack_A(int mc, int kc, const float* A, int lda, float* Apack) {
     }
 }
 
-// Packs kc x nc submatrix of B into contiguous (nc/NR) micro-panels of shape (kc x NR).
-// Zero-pads the last panel if nc is not a multiple of NR.
+// packing kc x nc submatrix of B into contiguous (nc/NR) micro-panels of shape (kc x NR)
+// zero pads the last panel if nc is not a multiple of NR.
 void pack_B(int kc, int nc, const float* B, int ldb, float* Bpack) {
     for (int j = 0; j < nc; j += NR) {
         const int nr = std::min(NR, nc - j);
@@ -70,8 +68,8 @@ void pack_B(int kc, int nc, const float* B, int ldb, float* Bpack) {
     }
 }
 
-// Computes C += Apack * Bpack for a 6x16 tile over k = 0..kc-1.
-// If accumulate is true, loads existing C first; otherwise starts from 0.
+// computes C += Apack * Bpack for a 6x16 tile over k = 0..kc-1
+// if accumulate is true, loads existing C first; otherwise starts from 0
 inline void micro_kernel_6x16(int kc,
                               const float* Apack,
                               const float* Bpack,
