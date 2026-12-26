@@ -1,8 +1,6 @@
 #include "gemm.hpp"
-
 #include <immintrin.h>
 #include <omp.h>
-
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -139,7 +137,7 @@ void gemm_omp(int M, int N, int K,
     AlignedBuffer Apack(static_cast<size_t>(MC) * KC);
     AlignedBuffer Bpack(static_cast<size_t>(KC) * NC);
 
-    // Single parallel region avoids spawning/joining threads per macro-panel.
+    // parallel region avoids spawning/joining threads per macro panel
     #pragma omp parallel
     {
         for (int jc = 0; jc < N; jc += NC) {
@@ -149,7 +147,7 @@ void gemm_omp(int M, int N, int K,
                 const int kc = std::min(KC, K - pc);
                 const bool accumulate = (pc > 0);
 
-                // Parallel pack of B into disjoint NR-wide strips (512 KiB max -> shared L3).
+                // parallel pack of B into disjoint NR-wide strips (512 KiB max -> shared L3).
                 #pragma omp for schedule(static)
                 for (int jr = 0; jr < nc; jr += NR) {
                     const int nr = std::min(NR, nc - jr);
@@ -159,15 +157,15 @@ void gemm_omp(int M, int N, int K,
                 for (int ic = 0; ic < M; ic += MC) {
                     const int mc = std::min(MC, M - ic);
 
-                    // Parallel pack of A into disjoint MR-wide strips (96 KiB max).
+                    // parallel pack of A into disjoint MR-wide strips (96 KiB max).
                     #pragma omp for schedule(static)
                     for (int ir = 0; ir < mc; ir += MR) {
                         const int mr = std::min(MR, mc - ir);
                         pack_A_panel(mr, kc, A + (ic + ir) * lda + pc, lda, Apack.ptr + ir * kc);
                     }
 
-                    // Each (ir, jr) owns a disjoint MR x NR tile of C -> no races, no false sharing.
-                    // Dynamic schedule helps balance Zen 5 + Zen 5c hybrid cores.
+                    // every (ir, jr) owns a disjoint MR x NR tile of C -> no races, no false sharing
+                    // dynamic schedule helps balance Zen 5 + Zen 5c hybrid cores, this is acc to my processor ryzen 9 ai hx 370
                     #pragma omp for collapse(2) schedule(dynamic, 1)
                     for (int ir = 0; ir < mc; ir += MR) {
                         for (int jr = 0; jr < nc; jr += NR) {
