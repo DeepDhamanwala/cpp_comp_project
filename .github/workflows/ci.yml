@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ libomp-dev
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install NumPy and CPU PyTorch
+        run: |
+          pip install --upgrade pip
+          pip install numpy
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build -j
+
+      - name: Verify GEMM kernels against NumPy
+        run: |
+          OMP_NUM_THREADS=4 python3 tests/verify_numpy.py build/dump_gemm
+
+      - name: Verify single-head self-attention against PyTorch SDPA
+        run: |
+          OMP_NUM_THREADS=4 python3 tests/verify_pytorch.py build/dump_attention
