@@ -2,11 +2,9 @@
 
 ## Why did I even build this?
 
-I'm prepping for low-level / systems software roles (specifically AMD) and realized I kept calling `A @ B` in Python without actually *knowing* what happens on the CPU when you do that. Everyone says "use SIMD" and "cache locality matters", so I spent a week writing FP32 matrix multiply from scratch in C++17 to actually watch the numbers move on my laptop.
+I'm prepping for low-level / systems software roles and realized I kept calling `A @ B` in Python without actually *knowing* what happens on the CPU when you do that. Everyone says "use SIMD" and "cache locality matters", so I spent a week learning and writing FP32 matrix multiply from scratch in C++17 to actually watch the numbers move on my laptop.
 
-At the end I wired it into a single-head self-attention layer and checked it against PyTorch, mostly to see how a real ML workload spends its time (spoiler: scalar softmax eats way more time than I expected).
-
-It's not trying to replace OpenBLAS — it's just me learning how registers, caches, packing, and threads actually behave.
+wired it into a single-head self-attention layer and checked it against PyTorch, mostly to see how a real ML workload spends its time (spoiler: scalar softmax eats way more time than I expected).
 
 ---
 
