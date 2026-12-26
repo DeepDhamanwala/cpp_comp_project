@@ -1,8 +1,6 @@
 #include "attention.hpp"
 #include "gemm.hpp"
-
 #include <omp.h>
-
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -25,7 +23,7 @@ void scale_and_softmax_rows(int rows, int cols, float scale, float* scores) {
     for (int r = 0; r < rows; ++r) {
         float* row = scores + static_cast<size_t>(r) * cols;
 
-        // Pass 1: scale and find row max for numerical stability (prevents expf overflow).
+        //scale and find row max for numerical stability which prevents expf overflow
         float max_val = -std::numeric_limits<float>::infinity();
         for (int c = 0; c < cols; ++c) {
             float v = row[c] * scale;
@@ -33,7 +31,7 @@ void scale_and_softmax_rows(int rows, int cols, float scale, float* scores) {
             if (v > max_val) max_val = v;
         }
 
-        // Pass 2: exponentiate shifted values and sum.
+        // exponentiate shifted values and sum
         float sum_exp = 0.0f;
         for (int c = 0; c < cols; ++c) {
             float e = std::exp(row[c] - max_val);
@@ -41,7 +39,7 @@ void scale_and_softmax_rows(int rows, int cols, float scale, float* scores) {
             sum_exp += e;
         }
 
-        // Pass 3: normalize.
+        // normalize
         const float inv_sum = 1.0f / sum_exp;
         for (int c = 0; c < cols; ++c) {
             row[c] *= inv_sum;
