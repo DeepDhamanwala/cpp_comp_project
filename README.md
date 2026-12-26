@@ -10,7 +10,7 @@ I'm prepping for low-level / systems software roles (specifically AMD) and reali
 ---
 At the end I wired it into a single-head self-attention layer and checked it against PyTorch, mostly to see how a real ML workload spends its time (spoiler: scalar softmax eats way more time than I expected).
 ## Hardware & Software Environment
-It's not trying to replace OpenBLAS — it's just me learning how registers, caches, packing, and threads actually behave.
+It's not trying to replace OpenBLAS it's just to learn how registers, caches, packing, and threads actually behave.
 Verified via `lscpu`, `g++ --version`, `cmake --version`, and `numpy.show_config()`:
 - **CPU:** AMD Ryzen AI 9 HX 370 w/ Radeon 890M (12 physical cores / 24 logical threads, Zen 5 + Zen 5c hybrid)
 - **Caches:** 576 KiB L1d (12 × **48 KiB/core**) · 12 MiB L2 (12 × **1 MiB/core**) · **16 MiB** L3 (shared)
