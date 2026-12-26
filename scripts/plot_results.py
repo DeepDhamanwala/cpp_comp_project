@@ -1,4 +1,3 @@
-"""Generate benchmark charts from the exact measured results in this project."""
 from pathlib import Path
 import numpy as np
 
@@ -7,7 +6,7 @@ try:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 except ImportError:
-    print("matplotlib is not installed. Install with: pip install matplotlib")
+    print("pls install matplotlib")
     raise SystemExit(1)
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "docs"
@@ -20,7 +19,6 @@ plt.rcParams.update({
     "font.size": 10,
 })
 
-# 1. Optimization progression at 1024x1024x1024 (exact measured GFLOP/s)
 labels = [
     "naive\n(Step 2)",
     "blocked\n64³ (1T)",
@@ -31,6 +29,7 @@ labels = [
     "omp 6×16\n(12T)",
     "omp 6×16\n(24T)",
 ]
+
 gflops_1024 = [0.665, 26.625, 29.266, 130.407, 143.253, 483.462, 481.080, 523.691]
 colors = ["#9aa0a6", "#7aa6c2", "#4c8cb5", "#f2a65a", "#2b6cb0", "#e07a5f", "#2f855a", "#22543d"]
 
@@ -47,7 +46,6 @@ plt.tight_layout()
 fig.savefig(OUT_DIR / "gemm_progression.png")
 plt.close(fig)
 
-# 2. OpenMP thread scaling (exact measured GFLOP/s)
 threads = [1, 2, 4, 8, 12, 24]
 omp_1024 = [143.070, 246.964, 367.012, 409.330, 481.080, 523.691]
 omp_2048 = [138.327, 230.926, 406.867, 426.752, 467.542, 504.285]
@@ -66,7 +64,6 @@ plt.tight_layout()
 fig.savefig(OUT_DIR / "thread_scaling.png")
 plt.close(fig)
 
-# 3. Single-head self-attention latency breakdown (exact measured ms, 12T)
 configs = ["S=512, d=64", "S=1024, d=64", "S=1024, d=128"]
 tr = np.array([0.025, 0.073, 0.125])
 qk = np.array([0.142, 0.608, 0.693])
