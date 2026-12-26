@@ -1,12 +1,11 @@
 #include "gemm.hpp"
-
 #include <algorithm>
 
 void gemm_ikj(int M, int N, int K,
               const float* A, int lda,
               const float* B, int ldb,
               float* C, int ldc) {
-    // Zero output rows once since we accumulate across k.
+    // zero output rows once since we accumulate across k
     for (int i = 0; i < M; ++i) {
         std::fill_n(C + i * ldc, N, 0.0f);
     }
@@ -16,7 +15,7 @@ void gemm_ikj(int M, int N, int K,
         for (int k = 0; k < K; ++k) {
             const float a_ik = A[i * lda + k];
             const float* b_row = B + k * ldb;
-            // Contiguous stride-1 reads from b_row and read/write to c_row.
+            // contiguous stride 1 reads from b_row and read/write to c_row
             for (int j = 0; j < N; ++j) {
                 c_row[j] += a_ik * b_row[j];
             }
@@ -28,8 +27,8 @@ void gemm_blocked(int M, int N, int K,
                   const float* A, int lda,
                   const float* B, int ldb,
                   float* C, int ldc) {
-    // Each 64x64 float32 tile is 64*64*4 = 16 KiB.
-    // On Ryzen AI 9 HX 370: L1d = 48 KiB/core, L2 = 1 MiB/core, L3 = 16 MiB.
+    // each 64x64 float32 tile is 64*64*4 = 16 KiB.
+    // on my processor Ryzen AI 9 HX 370: L1d = 48 KiB/core, L2 = 1 MiB/core, L3 = 16 MiB. !!! please change acc to ur processors!
     constexpr int BM = 64;
     constexpr int BK = 64;
     constexpr int BN = 64;
